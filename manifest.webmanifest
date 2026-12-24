@@ -1,0 +1,17 @@
+{
+  "name": "山區搜救非武裝自主無人機｜期末互動簡報",
+  "short_name": "搜救無人機",
+  "description": "感測器原理與實作期末報告：28 頁互動簡報，加入主畫面後可離線使用。",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#15304a",
+  "theme_color": "#15304a",
+  "icons": [
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
