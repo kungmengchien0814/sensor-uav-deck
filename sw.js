@@ -2,9 +2,9 @@
    - 第一次打開網站時，先把 offline.html（單一檔案，內含 three.js、字型、圖）存在裝置上。
    - 打開網頁時：有網路就用最新版；沒有網路、或 4 秒內沒回應，就改用存好的 offline.html。
    - 有網路時順便檢查 offline.html 有沒有更新（用 ETag 比對，沒變就不重抓）。
-   - 改了 vendor/ 或 fonts/ 裡的檔案，要把下面 CACHE 的版本號加一（v2 → v3），裝置才會重抓。 */
+   - 改了 vendor/ 或 fonts/ 裡的檔案，要把下面 CACHE 的版本號加一（v3 → v4），裝置才會重抓。 */
 const PREFIX = 'uav-deck-';
-const CACHE = PREFIX + 'v2';
+const CACHE = PREFIX + 'v3';
 const CORE = ['offline.html', 'manifest.webmanifest', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
   'vendor/three.module.js', 'vendor/OrbitControls.js', 'fonts/NotoSansTC-sub.woff2', 'fonts/RobotoMono-sub.woff2'];
 const TIMEOUT = 4000;
