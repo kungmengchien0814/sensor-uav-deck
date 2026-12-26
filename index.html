@@ -22,10 +22,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="搜救無人機">
 <title>山區搜救非武裝自主無人機｜期末互動簡報</title>
-<link rel="preload" href="fonts/NotoSansTC-sub.woff2?v=bf9d370e75" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/NotoSansTC-sub.woff2?v=e8d9e03927" as="font" type="font/woff2" crossorigin>
 <style>
 /* 字型放在本站 fonts/（教室網路擋 Google 也照樣顯示）：Noto Sans TC 只含本簡報用到的字，(c) 2014-2021 Adobe；Roboto Mono，Copyright 2015 The Roboto Mono Project Authors；皆為 SIL Open Font License 1.1 */
-@font-face{font-family:"Noto Sans TC";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/NotoSansTC-sub.woff2?v=bf9d370e75) format("woff2")}
+@font-face{font-family:"Noto Sans TC";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/NotoSansTC-sub.woff2?v=e8d9e03927) format("woff2")}
 @font-face{font-family:"Roboto Mono";font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/RobotoMono-sub.woff2?v=78c8284fd2) format("woff2")}
 /* 大字版（12/24 改版）：一頁一個重點；標題 56 px（約 34 pt）、內文 32–46 px（約 19–28 pt）、註解 20 px
    底圖＝山區等高線；內容頁都是淺色，只有封面是深色。版面座標和 PPTX 共用（deck/*.js） */
@@ -277,7 +277,7 @@ const HOTE = new THREE.Color('#e07a2e');
 const NOAUTO = location.search.includes('shot') || navigator.webdriver === true;   // 截圖、自動測試時不自動降畫質
 const SHOT = location.search.includes('shot');
 const V3D = /[?&]3d(=|&|$)/.test(location.search);                 // 結尾 QR code：只有 3D、可以自己操作（不是簡報）
-let V3T = 90, V3B = 150, V3A = 1.2;                                 // 自己玩頁：上方標題列、下方按鈕佔的高度；這個場景需要的寬高比
+let V3T = 90, V3B = 150, V3A = 1.2, V3H = 1;                                 // 自己玩頁：上方標題列、下方按鈕佔的高度；這個場景需要的寬高比、實際用到的高度比例
 
 const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: SHOT });
 renderer.setClearColor(0x000000, 0);
@@ -311,15 +311,15 @@ function sizeView() {
   return true;
 }
 /* 電腦太慢時自動降畫質：先降解析度，再關陰影（截圖、測試時不啟用） */
-const PG = { ema: 16, slow: 0, lvl: 0 };
+const PG = { ema: 16, slow: 0, lvl: 0 }, TOUCH = matchMedia('(pointer:coarse)').matches, SLOW = TOUCH ? 48 : 36;      // 手機、平板開低耗電模式會鎖在每秒 30 張（33 毫秒），不能當成太慢
 function perfTick(ms) {
-  if (NOAUTO || document.hidden || ms > 250 || PG.lvl >= 2) return;
+  if (NOAUTO || document.hidden || ms > (TOUCH ? 130 : 250) || PG.lvl >= 2) return;
   PG.ema += (ms - PG.ema) * .05;
-  PG.slow = PG.ema > 36 ? PG.slow + ms : Math.max(0, PG.slow - ms * .5);
+  PG.slow = PG.ema > SLOW ? PG.slow + ms : Math.max(0, PG.slow - ms * .5);
   if (PG.slow < 4000) return;
   PG.lvl++; PG.slow = 0; PG.ema = 16;
-  if (PG.lvl === 1) { PRMAX = 1.25; fit(); }
-  else { QL.low = true; setShadows(false); }
+  if (PG.lvl === 1) { PRMAX = V3D ? 1.6 : 1.25; fit(); }
+  else { if (V3D) { PRMAX = 1.25; fit(); } QL.low = true; setShadows(false); }
 }
 function setShadows(on) {
   if (renderer.shadowMap.enabled === on) return;
@@ -1510,6 +1510,14 @@ function fly(S, dt, t) {
   for (const p of S.props || []) p.g.rotation.z += p.dir * dt * (p.blur ? 11 : 1.5);
   for (const f of S.flyers || []) { f.g.position.z = f.b.z + Math.sin(t * 1.3 + f.ph) * f.bob; f.g.rotation.x = Math.sin(t * .9 + f.ph) * .012; f.g.rotation.y = (f.pitch || 0) + Math.sin(t * .7 + 1 + f.ph) * .01; }
 }
+/* 影子平常不重算；無人機真的移動了才更新，不然影子會留在原地（在 frame 裡、畫之前呼叫，這時位置已經定了） */
+function shadowOf(S) {
+  if (!renderer.shadowMap.enabled) return;
+  for (const f of S.flyers) {
+    if (!f.sp) f.sp = f.g.position.clone();
+    if (f.sp.distanceToSquared(f.g.position) > .02) { f.sp.copy(f.g.position); f.g.traverse(o => { if (o.castShadow) SH.dirty = true; }); }
+  }
+}
 const CGR = { gravel: new THREE.Color('#bcb9ae'), wet: new THREE.Color('#8f948f'), sand: new THREE.Color('#cbbf9f'), trail: '#d9c7a1', water: '#5d9cc0' };
 
 /* ---------- 第 3 頁：山坡上的 100 個人，37 個迷路 ---------- */
@@ -1818,7 +1826,11 @@ SCENES.peak = () => ({
     });
     part(S, 'fan').keep = true; S.dg = buildDrone(S, { pos: [3, 0, 14], scale: 2.6, prop: 'blur', pre: 'd_' }); hover(S, S.dg, .08);
   },
-  update(S, dt, t) { const f = S.flyers[0], z = S.params.alt * PKM; f.b.z = Math.max(z + lerp(1.9, 3.7, clamp(S.params.alt / 3952, 0, 1)), 2.4); f.b.x = lerp(9.4, 3, ease(clamp(S.params.alt / 3952, 0, 1))); f.g.position.x = f.b.x; f.b.y = f.g.position.y = lerp(-5.4, 0, ease(clamp(S.params.alt / 3952, 0, 1))); fly(S, dt, t); }
+  /* 從左前方的平地出發，繞過山的正面、右邊再上山頂；整段機身離山坡和樹都有距離，不會撞進去 */
+  update(S, dt, t) {
+    const f = S.flyers[0], u = clamp(S.params.alt / 3952, 0, 1), v = clamp(u / .5, 0, 1), a = (-138.5 + 113 * v * v * (3 - 2 * v)) * D2R, r = 11.47 * Math.pow(1 - u, .75);
+    f.b.set(3 + r * Math.cos(a), r * Math.sin(a), S.params.alt * PKM + lerp(2.7, 3.7, u)); f.g.position.x = f.b.x; f.g.position.y = f.b.y; fly(S, dt, t);
+  }
 });
 
 /* ---------- 第 18 頁：熱像怎麼挑出人（可見光 → 熱像 → 篩選 → 候選） ---------- */
@@ -2182,7 +2194,7 @@ const wave = (kind, x, y, w, h) => { const P = []; for (let i = 0; i <= 90; i++)
 
 /* ================= 第 1–14 頁 ================= */
 const EN = { 1: 'Application Scenario　應用情境', 2: 'Task Definition　任務定義', 3: 'Requirement Table　需求表', 4: 'Sensor Selection　感測器選擇', 5: 'Sensor Placement　安裝位置', 6: 'Calibration & Processing　校正與處理', 7: 'Fusion & State Estimation　資料融合', 8: 'Decision & Response　決策與回應', 9: 'Verification & Safety　驗證與安全' };
-const SPK = ['陳宣佑', '劉恩承', '蘇彥安', '龔孟謙', '馬士展', '謝博竑'], PLAY = 'https://kungmengchien.uk/sensor-uav-deck/?3d';          // 封面順序；結尾 QR code 的網址
+const SPK = ['陳宣佑', '龔孟謙', '蘇彥安', '劉恩承', '馬士展', '謝博竑'], PLAY = 'https://kungmengchien.uk/sensor-uav-deck/?3d';          // 最後一頁的名字順序（12/26 指定）；結尾 QR code 的網址
 const slides = [];
 const add = o => { o.els = (o.els || []).flat(9).filter(Boolean); slides.push(o); return o; };
 
@@ -3577,7 +3589,8 @@ function frame(dt) {
   const S = cur; if (!S) return; T += dt;
   for (const k in S.target) {
     const v = S.target[k];
-    if (typeof v === 'number' && typeof S.params[k] === 'number') { S.params[k] += (v - S.params[k]) * Math.min(1, dt * 2.6); if (Math.abs(v - S.params[k]) < 1e-3) S.params[k] = v; }
+    if (typeof v !== 'number' || typeof S.params[k] !== 'number') continue;
+    if (V3D) v3ease(S, k, v, dt); else { S.params[k] += (v - S.params[k]) * Math.min(1, dt * 2.6); if (Math.abs(v - S.params[k]) < 1e-3) S.params[k] = v; }
   }
   if (S.scene) {
     if (S.sc.update) S.sc.update(S, dt, T);
@@ -3605,9 +3618,10 @@ function frame(dt) {
     if (!FAST && sizeView()) {
       const sh = S.shift || 0;                  /* 鏡頭中心往右移（文字在左邊） */
       if (V3D) {                                /* 自己玩頁：依畫面形狀調整視角，讓模型剛好放進標題列和按鈕之間 */
-        const oy = Math.round((V3B - V3T) / 2), hr = Math.min(VW / V3A, Math.max(120, VH - V3T - V3B)), f = clamp(2 * Math.atan(Math.tan(18 * D2R) * VH / hr) / D2R, 30, 92), key = oy + '|' + f.toFixed(2);
+        const oy = Math.round((V3B - V3T) / 2), hr = Math.min(VW / V3A, Math.max(120, VH - V3T - V3B) / V3H), f = clamp(2 * Math.atan(Math.tan(18 * D2R) * VH / hr) / D2R, 30, 92), key = oy + '|' + f.toFixed(2);
         if (key !== VSH) { VSH = key; camera.aspect = VW / VH; camera.fov = f; camera.setViewOffset(VW, VH, 0, oy, VW, VH); camera.updateProjectionMatrix(); }
       } else if (sh !== VSH) { VSH = sh; camera.aspect = VW * (1 + 2 * sh) / VH; if (sh) camera.setViewOffset(VW * (1 + 2 * sh), VH, 0, 0, VW, VH); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }
+      if (S.flyers) shadowOf(S);
       if (SH.dirty) { renderer.shadowMap.needsUpdate = true; SH.dirty = false; }
       renderer.render(S.scene3, camera); updateLabels(S);
     }
@@ -3625,7 +3639,7 @@ const SMALL = () => Math.min(innerWidth, innerHeight) < 700;
 const stepOf = (id, k, o) => { const s = SLIDES.find(x => x.id === id).steps[k]; return { cam: s.cam, tgt: s.tgt, lab: s.lab, show: s.show, hot: s.hot, ghost: s.ghost, only: s.only, set: s.set, ...o }; };
 const V3V = [
   { t: '夜間搜救', id: 's01', a: .92, steps: [stepOf('s01', 1)], cap: () => '橘色光束是熱像看的範圍，底下發亮的是失蹤者。點下面的按鈕，換別的來玩。' },
-  { t: '看無人機', id: 's13', a: 1.12, steps: [stepOf('s13', 4, { spin: 1, hot: [] }), stepOf('s13', 1), stepOf('s13', 3), stepOf('s13', 0), stepOf('s13', 2)],
+  { t: '看無人機', id: 's13', a: 1.12, h: .9, steps: [stepOf('s13', 4, { spin: 1, hot: [] }), stepOf('s13', 1), stepOf('s13', 3), stepOf('s13', 0), stepOf('s13', 2)],
     labels: () => SMALL() ? Object.fromEntries(['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'l7', 'l7b'].map((k, i) => [k, { sm: `<i>${Math.min(i + 1, 7)}</i>` }])) : {},
     ctl: [{ lb: '看哪裡', step: [[0, '全部'], [1, '四周'], [2, '下方'], [3, '定位'], [4, '機身內']] }],
     cap: S => [['1 定位', '2 LiDAR', '3 雷達', '4 IMU 和氣壓計', '5 雷達測高', '6 熱像', '7 相機'].map(t => `<span class="nw">${t}</span>`).join('　'), 'LiDAR 看四周一圈，毫米波雷達看前方，起霧時靠雷達。', '雷達量離地多高，熱像在下面找人。', 'GNSS 天線放在桅桿頂，離馬達最遠，比較不受干擾。', 'IMU 和氣壓計裝在機身裡，靠近重心。'][S.step] },
@@ -3635,23 +3649,30 @@ const V3V = [
   { t: '山坡測高', id: 's17', a: 1.12, steps: [stepOf('s17', 2, { lab: ['tru', 'ech', 'ang'], set: { a: 20 } })],
     ctl: [{ lb: '坡度', key: 'a', opts: [[0, '平地'], [10, '10°'], [20, '20°'], [30, '30°']] }],
     cap: S => S.params.a < 3 ? `真的離地 30 m，雷達讀到 ${fmt(S.read, 1)} m：${yes(1, '平地很準')}` : `真的離地 30 m，雷達只讀到 ${fmt(S.read, 1)} m，${yes(0, '', `少了 ${fmt(30 - S.read, 1)} m`)}，所以要用坡度修正` },
-  { t: '起霧避障', id: 's24', a: 1.12, steps: [stepOf('s24', 0, { lab: ['lid', 'ned'], set: { V: 28, v: 5 } })],
-    ctl: [{ lb: '能見度', key: 'V', log: 1, opts: [[2000, '2 km'], [28, '28 m'], [10, '10 m']] }, { lb: '速度', key: 'v', opts: [[5, '每秒 5 m'], [3, '每秒 3 m']] }],
+  { t: '起霧避障', id: 's24', a: 1.12, log: 'V', steps: [stepOf('s24', 0, { lab: ['lid', 'ned'], set: { V: 28, v: 5 } })],
+    ctl: [{ lb: '能見度', key: 'V', opts: [[2000, '2 km'], [28, '28 m'], [10, '10 m']] }, { lb: '速度', key: 'v', opts: [[5, '每秒 5 m'], [3, '每秒 3 m']] }],
     cap: S => `藍圈：LiDAR 看到 ${fmt(S.R || 10, 1)} m；橘圈：煞車要先看到 ${fmt(S.need, 1)} m。${yes((S.R || 10) >= S.need, '看得夠遠，安全', '看不夠遠，要降速')}` },
-  { t: '碰到樹枝', id: 's26', a: .67, steps: [stepOf('s26', 1), stepOf('s26', 3)],
+  { t: '碰到樹枝', id: 's26', a: .785, h: .78, steps: [stepOf('s26', 1), stepOf('s26', 3)],
     ctl: [{ lb: '看什麼', step: [[0, '雷達先看到'], [1, '碰到就彈開']] }],
     cap: S => S.step ? '碰到樹枝，74 毫秒就開始往後彈開。' : '雷達看 3 次、中 2 次才算：10.5 m 外很小的目標，有 95% 會看到。' },
-  { t: '飛上玉山', id: 's16', a: .68, steps: [stepOf('s16', 1, { lab: ['a0', 'a2', 'a4'], set: { alt: 2000 } })],
+  { t: '飛上玉山', id: 's16', a: .755, h: .66, dur: 2.2, labels: () => ({ a0: { dy: -34 }, ...(SMALL() ? { a4: { sm: '玉山：67%' } } : {}) }), steps: [stepOf('s16', 1, { lab: ['a0', 'a2', 'a4'], set: { alt: 2000 } })],
     ctl: [{ lb: '高度', key: 'alt', opts: [[0, '海平面'], [2000, '2,000 m'], [3952, '玉山']] }],
     cap: S => { const s = airS(S.params.alt); return `空氣剩 ${fmt(s * 100, 0)}%，螺旋槳要轉 ${fmt(1 / Math.sqrt(s), 2)} 倍快；推重比 ${fmt(2 * s, 2)}，${yes(2 * s >= 1.05, '還飛得動')}（要 1.05 以上）`; } }
 ];
 let v3i = -1, v3ui = [];
+/* 參數在固定時間內走完，停下來剛好是選的值，下面的數字才會和圖上標的一樣 */
+function v3ease(S, k, v, dt) {
+  const E = S.v3e || (S.v3e = {}), w = V3V[v3i] || {}; if (S.params[k] === v) { delete E[k]; return; }
+  let e = E[k]; if (!e || e.b !== v) e = E[k] = { a: S.params[k], b: v, t: 0 };
+  e.t = Math.min(1, e.t + dt / (w.dur || 1.1)); const q = ease(e.t);
+  S.params[k] = e.t >= 1 ? v : w.log === k ? e.a * Math.pow(v / e.a, q) : lerp(e.a, v, q);
+}
 function v3fit() { const b = $('v3bar'), n = $('v3ui'); V3T = b.offsetHeight; V3B = Math.max(60, innerHeight - n.offsetTop); }
 function v3go(i) {
-  const v = V3V[i], n = SLIDES.findIndex(s => s.id === v.id), S = SLIDES[n]; v3i = i; V3A = v.a;
+  const v = V3V[i], n = SLIDES.findIndex(s => s.id === v.id), S = SLIDES[n]; v3i = i; V3A = v.a; V3H = v.h || 1;
   if (!v.done) {                                                          /* 第一次開這個場景：拿掉簡報的文字和版面，換成自己玩的步驟 */
     v.done = 1; S.els = []; S.view = S.veil = S.shift = 0; S.title = S.src = ''; S.steps = v.steps; S.kind = '3d'; prep(S);
-    const L = v.labels ? v.labels() : {}; for (const k in L) if (L[k].sm) S.labels[k] = { ...S.labels[k], t: L[k].sm, s: '' };
+    const L = v.labels ? v.labels() : {}; for (const k in L) { const { sm, ...o } = L[k]; S.labels[k] = { ...S.labels[k], ...o, ...(sm ? { t: sm, s: '' } : {}) }; }
   }
   document.querySelectorAll('#v3nav button').forEach((b, k) => b.classList.toggle('on', k === i));
   const c = $('v3ctl'); c.innerHTML = ''; v3ui = [];
@@ -3659,16 +3680,15 @@ function v3go(i) {
     const r = document.createElement('div'); r.className = 'row'; r.innerHTML = `<span>${d.lb}</span>`; c.appendChild(r);
     for (const [val, t, view] of d.step || d.opts) {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = t; r.appendChild(b);
-      b.onclick = () => { if (d.step) applyStep(cur, val); else if (d.log) S.v3log = [d.key, val]; else setParam(S, d.key, val); if (view) flyTo(view.cam, view.tgt, 1.6); };
-      v3ui.push(() => b.classList.toggle('on', d.step ? cur.step === val : Math.abs((d.log && S.v3log ? S.v3log[1] : S.target[d.key]) - val) < 1e-6));
+      b.onclick = () => { if (d.step) applyStep(cur, val); else setParam(S, d.key, val); if (view) flyTo(view.cam, view.tgt, 1.6); };
+      v3ui.push(() => b.classList.toggle('on', d.step ? cur.step === val : Math.abs(S.target[d.key] - val) < 1e-6));
     }
   }
-  S.v3log = null; v3fit(); goSlide(n, false, 0);
+  v3fit(); goSlide(n, false, 0);
 }
 let v3cap = '';
 function v3tick(S, dt) {
   if (v3i < 0 || !S.ready || S.id !== V3V[v3i].id) return;                /* 換場景的淡出期間，畫面還是上一個 */
-  if (S.v3log) { const [k, t] = S.v3log, x = S.params[k] * Math.pow(t / S.params[k], 1 - Math.exp(-3 * dt)); S.params[k] = S.target[k] = Math.abs(x / t - 1) < .004 ? t : x; }
   for (const u of v3ui) u();
   const h = nb(V3V[v3i].cap(S)); if (h !== v3cap) { v3cap = h; $('v3cap').innerHTML = h; }
 }
@@ -3699,7 +3719,7 @@ window.__deck = {
   },
   get info() { const r = renderer.info.render; return { tri: r.triangles, calls: r.calls }; },
   v3d: V3D, V3V, v3go, get v3i() { return v3i; },
-  get camPos() { return camera.position.toArray().map(v => +v.toFixed(2)); }, get camDist() { return +camera.position.distanceTo(controls.target).toFixed(2); }, get flying() { return tw.active; },
+  get camPos() { return camera.position.toArray().map(v => +v.toFixed(2)); }, get camDist() { return +camera.position.distanceTo(controls.target).toFixed(2); }, get flying() { return tw.active; }, ctl: () => ({ min: controls.minDistance, max: controls.maxDistance, target: controls.target.toArray(), dist: camera.position.distanceTo(controls.target) }),
   setQuality, get quality() { return { low: QL.low, shadows: renderer.shadowMap.enabled, pr: PR, prmax: PRMAX, phone: PHONE, lvl: PG.lvl }; },
   dv(key) { const el = document.querySelector(`[data-dv="${key}"]`); if (el) openDv(el); return !!eviEl; },
   go(n, st) { return new Promise(r => { goSlide(n, false, st); setTimeout(() => { FAST = true; for (let i = 0; i < 120; i++) frame(1 / 30); FAST = false; LB.forEach(l => l.born = 0); frame(1 / 30); r('ok'); }, 320); }); },
