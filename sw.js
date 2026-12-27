@@ -4,7 +4,7 @@
    - 有網路時順便檢查 offline.html 有沒有更新（用 ETag 比對，沒變就不重抓）。
    - 改了 vendor/ 或 fonts/ 裡的檔案，要把下面 CACHE 的版本號加一（v5 → v6），裝置才會重抓。 */
 const PREFIX = 'uav-deck-';
-const CACHE = PREFIX + 'v5';
+const CACHE = PREFIX + 'v6';
 const CORE = ['offline.html', 'manifest.webmanifest', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
   'vendor/three.module.js', 'vendor/OrbitControls.js', 'fonts/NotoSansTC-sub.woff2', 'fonts/RobotoMono-sub.woff2'];
 const TIMEOUT = 4000;
