@@ -4,9 +4,9 @@
    - 有網路時順便檢查 offline.html 有沒有更新（用 ETag 比對，沒變就不重抓）。
    - CACHE 後面那串是 vendor/ 和 fonts/ 內容的雜湊值：檔案有改，建置時會自動換號，裝置就會重抓。 */
 const PREFIX = 'uav-deck-';
-const CACHE = PREFIX + '966043cf82';
+const CACHE = PREFIX + '6854e3d4b9';
 const CORE = ['offline.html', 'manifest.webmanifest', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
-  'vendor/three.module.js', 'vendor/OrbitControls.js', 'fonts/NotoSansTC-sub.woff2?v=68c55c1028', 'fonts/RobotoMono-sub.woff2?v=78c8284fd2'];
+  'vendor/three.module.js', 'vendor/OrbitControls.js', 'fonts/NotoSansTC-sub.woff2?v=a806031785', 'fonts/RobotoMono-sub.woff2?v=78c8284fd2'];
 const TIMEOUT = 4000;
 
 self.addEventListener('install', e => {
