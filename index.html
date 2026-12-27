@@ -3848,7 +3848,7 @@ window.__deck = {
     t.textContent = home ? '已可離線使用：之後沒有網路也能從主畫面打開。' : '已可離線使用：之後沒有網路也能打開這個網址。iPad 建議再按「分享 → 加入主畫面」。';
     t.classList.add('on'); setTimeout(function () { t.classList.remove('on'); }, 7000);
   });
-  addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  addEventListener('load', function () { navigator.serviceWorker.register('sw.js').then(function (r) { return r.update(); }).catch(function () {}); });
 })();
 </script>
 </body>

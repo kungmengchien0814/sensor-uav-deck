@@ -102,7 +102,7 @@
 |---|---|
 | `index.html` | 簡報本體（版面、文字、講稿、備答卡、3D 場景都在這一檔）；網址加 `?3d` 就是自己玩的頁面 |
 | `offline.html` | 離線版：同一份簡報包成單一檔案（three.js、字型都內嵌） |
-| `sw.js`、`manifest.webmanifest`、`icon-*.png`、`apple-touch-icon.png` | 離線使用與「加入主畫面」。改了 `vendor/` 或 `fonts/` 要把 sw.js 裡的 `CACHE` 版本號加一 |
+| `sw.js`、`manifest.webmanifest`、`icon-*.png`、`apple-touch-icon.png` | 離線使用與「加入主畫面」。sw.js 裡的 `CACHE` 是 `vendor/` 和 `fonts/` 內容的雜湊值，建置時自動更新；直接改這兩個資料夾的檔案時，`CACHE` 也要換一個新的值 |
 | `fonts/` | Noto Sans TC 與 Roboto Mono 子集（只含本簡報用到的字），SIL Open Font License 1.1，授權全文在同資料夾。字型放在本站，教室網路擋 Google 也能正常顯示 |
 | `vendor/` | three.js r160 與 OrbitControls（與 npm `three@0.160.0` 官方檔相同） |
 | `og.jpg` | 分享預覽圖（封面截圖，1200×630） |

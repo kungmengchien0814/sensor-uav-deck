@@ -2,11 +2,11 @@
    - 第一次打開網站時，先把 offline.html（單一檔案，內含 three.js、字型、圖）存在裝置上。
    - 打開網頁時：有網路就用最新版；沒有網路、或 4 秒內沒回應，就改用存好的 offline.html。
    - 有網路時順便檢查 offline.html 有沒有更新（用 ETag 比對，沒變就不重抓）。
-   - 改了 vendor/ 或 fonts/ 裡的檔案，要把下面 CACHE 的版本號加一（v5 → v6），裝置才會重抓。 */
+   - CACHE 後面那串是 vendor/ 和 fonts/ 內容的雜湊值：檔案有改，建置時會自動換號，裝置就會重抓。 */
 const PREFIX = 'uav-deck-';
-const CACHE = PREFIX + 'v6';
+const CACHE = PREFIX + 'ddd7ae1c93';
 const CORE = ['offline.html', 'manifest.webmanifest', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
-  'vendor/three.module.js', 'vendor/OrbitControls.js', 'fonts/NotoSansTC-sub.woff2', 'fonts/RobotoMono-sub.woff2'];
+  'vendor/three.module.js', 'vendor/OrbitControls.js', 'fonts/NotoSansTC-sub.woff2?v=b288b52550', 'fonts/RobotoMono-sub.woff2?v=78c8284fd2'];
 const TIMEOUT = 4000;
 
 self.addEventListener('install', e => {
@@ -48,7 +48,9 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   if (req.mode !== 'navigate') {
     if (new URL(req.url).origin !== self.location.origin) return;
-    e.respondWith((async () => (await caches.match(req, { cacheName: CACHE, ignoreSearch: true })) || fetch(req))());
+    /* 網址連同 ?v= 都一樣才用存好的；換過版本就抓新的，沒網路才拿舊的頂著 */
+    e.respondWith((async () => (await caches.match(req, { cacheName: CACHE })) || fetch(req).catch(async () =>
+      (await caches.match(req, { cacheName: CACHE, ignoreSearch: true })) || Response.error()))());
     return;
   }
   e.respondWith((async () => {
