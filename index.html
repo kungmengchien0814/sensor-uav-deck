@@ -278,6 +278,7 @@ const HOTE = new THREE.Color('#e07a2e');
 const NOAUTO = location.search.includes('shot') || navigator.webdriver === true;   // 截圖、自動測試時不自動降畫質
 const SHOT = location.search.includes('shot');
 const V3D = /[?&]3d(=|&|$)/.test(location.search);                 // 結尾 QR code：只有 3D、可以自己操作（不是簡報）
+const V3F = /[?&]3d=team(&|$)/.test(location.search);                 // ?3d=team：給全組那份簡報用的 3D（沒有毫米波雷達、起霧就返航）。?3d 維持原樣
 let V3T = 90, V3B = 150, V3A = 1.2, V3H = 1;                                 // 自己玩頁：上方標題列、下方按鈕佔的高度；這個場景需要的寬高比、實際用到的高度比例
 
 const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: SHOT });
@@ -731,10 +732,12 @@ function makeDrone(S, o = {}) {                     // 真的把零件建出來�
   M(s2, mergeG([-1, 1].flatMap(y => [boxG(-.118, -.030, y * .036 - .0022, y * .036 + .0022, .018, .036), rodG([-.036, y * .036, .030], [-.036, y * .036, -.004], .0050, 10)])), DC.dark, { metal: .4, rough: .45 });
   /* ---- 3 毫米波雷達：機頭、略朝下 10° ---- */
   const s3 = P('s3', SP.s3), rg = new THREE.Group(); rg.rotation.y = 10 * D2R; s3.spin.add(rg);
+  if (!V3F) {                                                              /* ?3d=team 沒有毫米波雷達 */
   M(s3, rbox([-.030, .000, -.046, .046, -.034, .034], { r: .008, bv: .003 }), '#30373e', { parent: rg, rough: .45 });
   M(s3, rbox([-.001, .006, -.041, .041, -.029, .029], { r: .002, bv: .002 }), '#dfe3e6', { parent: rg, rough: .4, coat: .3 });
   M(s3, mergeG([-1, 1].flatMap(a => [-1, 1].map(b => cyl(.003, .002, 'x', [.0065, a * .036, b * .024], 6)))), DC.alu, { parent: rg, metal: .9, rough: .3 });
   M(s3, mergeG(Array.from({ length: 4 }, (_, i) => boxG(.006, .0068, -.024 + i * .0135, -.0165 + i * .0135, -.012, .012))), DC.gold, { parent: rg, metal: .8, rough: .3 });
+  }
   /* ---- 4 IMU＋氣壓計：機身內、靠近重心，減震座＋泡棉 ---- */
   const s4 = P('s4', SP.s4);
   M(s4, rbox([-.034, .034, -.026, .026, -.010, .006], { r: .006, bv: .003 }), '#f0f2f3', { rough: .4, coat: .5 });
@@ -759,9 +762,11 @@ function makeDrone(S, o = {}) {                     // 真的把零件建出來�
   M(s7b, new THREE.SphereGeometry(.013, 28, 10, 0, TAU, 0, .75).rotateX(-Math.PI / 2).translate(0, 0, .0080), '#12233c', { metal: .6, rough: .05, coat: 1, env: 2 });
   /* ---- 7 可見光相機：機頭朝前（判霧） ---- */
   const s7a = P('s7a', SP.s7a);
+  if (!V3F) {                                                              /* ?3d=team 也沒有朝前判霧的相機 */
   M(s7a, rbox([-.060, -.004, -.021, .021, -.017, .017], { r: .010, bv: .005 }), '#1a2128', { rough: .3, coat: .8 });
   M(s7a, lathe([[.0085, .000], [.0128, .000], [.0128, .0045], [.0108, .0060], [.0085, .0035]], 36).rotateY(Math.PI / 2).translate(-.0045, 0, 0), '#8b959e', { metal: .85, rough: .28 });
   M(s7a, new THREE.SphereGeometry(.0125, 28, 10, 0, TAU, 0, .75).rotateZ(-Math.PI / 2).translate(-.0125, 0, 0), '#12233c', { metal: .6, rough: .05, coat: 1, env: 2 });
+  }
   /* ---- 天線與航行燈 ---- */
   M(body, mergeG([-1, 1].flatMap(y => [cyl(.0062, .020, 'z', [-.205, y * .112, -.083], 14), rodG([-.205, y * .112, -.09], [-.232, y * .132, -.190], .0036, 10)])), '#15191d', { rough: .6 });
   const leds = P('leds');
@@ -820,7 +825,7 @@ function droneFovs(S, grp, L = 1.2, o = {}) {
   addFov(S, grp, 'f_alt', SP.s5, fovCone(ALT_FOV[1], ALT_FOV[0], L * 1.1, FOVC.alt, .18), 'down');
   addFov(S, grp, 'f_th', SP.s6, fovPyr(TH_HFOV, TH_VFOV, L * 1.25, FOVC.thermal, .16), 'down');   // 水平 32° 橫跨航線
   addFov(S, grp, 'f_cam', SP.s7a, fovPyr(50, 38, L * .9, FOVC.cam, .14), 'fwd', 0);
-  addFov(S, grp, 'f_camd', SP.s7b, fovPyr(50, 40, L * 1.0, FOVC.cam, .10), 'down');
+  addFov(S, grp, 'f_camd', SP.s7b, V3F ? fovPyr(67, 53, L * 1.1, FOVC.cam, .13) : fovPyr(50, 40, L * 1.0, FOVC.cam, .10), 'down');
   /* GNSS：朝上的天空視野（虛線半球） */
   const gp = part(S, 'f_gnss', { pos: SP.s1, parent: grp, opt: true }), gg = new THREE.Group(), e = [], R = L * .7, N = 64;
   for (const el of [10, 40, 70]) { const z = R * Math.sin(el * D2R), r = R * Math.cos(el * D2R); for (let i = 0; i < N; i++) { const a = i / N * TAU, b = (i + 1) / N * TAU; e.push(r * Math.cos(a), r * Math.sin(a), z, r * Math.cos(b), r * Math.sin(b), z); } }
@@ -2003,7 +2008,7 @@ SCENES.radar = () => ({
     d105: { p: 'a_dim', at: [2, -1.9, .2], dx: 30, dy: 96, t: '12.3 m', hot: 1 },
     k3: { p: 'a_look', at: [0, 0, 4.9], dx: -70, dy: -60, t: '看 3 次，中 2 次就算', cls: 'cold' },
     hit: { p: 'c_hit', at: [0, 0, 0], dx: 20, dy: -110, t: '碰到樹枝', cls: 'bad' },
-    bk: { p: 'c_back', at: [-1.7, 0, .3], dx: -30, dy: -90, t: '74 ms 就開始彈開', hot: 1 }
+    bk: { p: 'c_back', at: [-1.7, 0, .3], dx: -30, dy: -90, t: V3F ? '62 毫秒就開始彈開' : '74 ms 就開始彈開', hot: 1 }
   },
   build(S) {
     rig(S, 11, { smap: 1536 });
@@ -3790,6 +3795,21 @@ const V3V = [
     ctl: [{ lb: '高度', key: 'alt', opts: [[0, '海平面'], [2000, '2,000 m'], [3952, '玉山']] }],
     cap: S => { const s = airS(S.params.alt); return `空氣剩 ${fmt(s * 100, 0)}%，螺旋槳要轉 ${fmt(1 / Math.sqrt(s), 2)} 倍快；推重比 ${fmt(2 * s, 2)}，${yes(2 * s >= 1.05, '還飛得動')}（要 1.05 以上）`; } }
 ];
+/* ?3d=team：全組那份簡報用的版本，只換掉和它不一樣的地方；?3d 不受影響 */
+if (V3F) {
+  V3V[1] = { t: '看無人機', id: 's13', a: 1.12, h: .9, steps: [stepOf('s13', 4, { spin: 1, hot: [], lab: ['l1', 'l2', 'l4', 'l5', 'l6'] }), stepOf('s13', 1, { lab: ['l2'], hot: ['s2'], show: ['f_lidar'] }), stepOf('s13', 3, { show: ['f_alt', 'f_camd', 'f_th'] }), stepOf('s13', 0), stepOf('s13', 2)],
+    labels: () => Object.fromEntries([['l1', '衛星＋磁力計', '桅桿頂，離馬達最遠'], ['l2', 'LiDAR', '機頭，往下傾 25°'], ['l4', 'IMU＋氣壓計', '機身裡，靠近重心'], ['l5', '測高雷達', '機腹，看正下方'], ['l6', '可見光＋熱像', '雲台，看正下方']].map(([k, t, s], i) => [k, { t: `<i>${i + 1}</i>${t}`, s, ...(SMALL() ? { sm: `<i>${i + 1}</i>` } : {}) }])),
+    ctl: [{ lb: '看哪裡', step: [[0, '全部'], [1, '前方'], [2, '下方'], [3, '定位'], [4, '機身內']] }],
+    cap: S => [['1 衛星＋磁力計', '2 LiDAR', '3 IMU＋氣壓計', '4 測高雷達', '5 可見光＋熱像'].map(t => `<span class="nw">${t}</span>`).join('　'), 'LiDAR 往下傾 25°，前方的樹和地面都照得到。', '測高雷達量離樹冠多遠；白天用可見光找人，晚上用熱像。', '衛星天線放在桅桿頂，離馬達最遠，比較不受干擾。', 'IMU 和氣壓計裝在機身裡，靠近重心。'][S.step] };
+  V3V[2].cap = S => `晚上用熱像：離人 ${fmt(S.dist || 43, 1)} m，有 ${fmt(S.px || 13, 1)} 個像素寬：${yes(S.px >= 10, '看得出是人', '不夠清楚')}（要 10 個以上）`;
+  V3V[3].cap = S => S.params.a < 3 ? `真的離地 43 m，測高雷達讀到 ${fmt(S.read, 1)} m：${yes(1, '平地很準')}` : `真的離地 43 m，測高雷達只讀到 ${fmt(S.read, 1)} m，${yes(0, '', `少了 ${fmt(43 - S.read, 1)} m`)}，所以要用坡度修正`;
+  V3V[4] = { t: '起霧返航', id: 's24', a: 1.12, log: 'V', steps: [stepOf('s24', 0, { lab: ['lid', 'ned'], set: { V: 56, v: 5 } })],
+    ctl: [{ lb: '天氣', key: 'V', opts: [[2000, '晴天'], [56, '起霧'], [10, '濃霧']] }],
+    cap: S => { const V = S.params.V, R = fmt(S.R || 10, 1), N = fmt(S.need, 1); return V > 600 ? `藍圈：LiDAR 看到 ${R} m${S.R > 34 ? '（圈畫不下）' : ''}；橘圈：煞車要先看到 ${N} m。${yes(1, '看得夠遠，可以飛')}` : S.R >= S.need ? `能見度 ${fmt(V, 0)} m，LiDAR 只剩 ${R} m，再濃就不夠煞車的 ${N} m。${yes(0, '', '一起霧就爬升，沿原路返航')}` : `能見度 ${fmt(V, 0)} m，LiDAR 只看得到 ${R} m，不到 ${N} m：${yes(0, '', '煞不住，所以不能等到這時候才返航')}`; } };
+  V3V[5] = { t: '碰到樹枝', id: 's27', a: .785, h: .78, steps: [stepOf('s27', 3)],
+    cap: () => `碰到樹枝，62 毫秒就開始往後彈開，${yes(1, '比規定的 100 毫秒快')}` };
+  V3V[6].cap = S => { const s = airS(S.params.alt); return `空氣剩 ${fmt(s * 100, 0)}%，螺旋槳要轉 ${fmt(1 / Math.sqrt(s), 2)} 倍快；推重比 ${fmt(2 * s, 2)}，${yes(2 * s >= 1.2, '還飛得動')}（要 1.20 以上）`; };
+}
 let v3i = -1, v3ui = [];
 /* 參數在固定時間內走完，停下來剛好是選的值，下面的數字才會和圖上標的一樣 */
 function v3ease(S, k, v, dt) {
